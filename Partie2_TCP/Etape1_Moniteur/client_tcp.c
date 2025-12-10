@@ -1,0 +1,98 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include "config_tcp.h"
+
+int main() {
+    int socket_client;
+    struct sockaddr_in adresse_serveur;
+    char tampon[TAILLE_BUFFER];
+    char adresse_serveur_str[100];
+    int port_serveur;
+    char choix;
+
+    printf("=== CLIENT TCP - SERVICE DATE/HEURE ===\n");
+
+    // Lecture des informations du serveur
+    FILE *fichier_info = fopen(FICHIER_INFO_SERVEUR, "r");
+    if (fichier_info == NULL) {
+        perror("[CLIENT] Impossible de lire le fichier d'information");
+        printf("[CLIENT] Lancez le serveur d'abord!\n");
+        exit(1);
+    }
+
+    if (fscanf(fichier_info, "%s %d", adresse_serveur_str, &port_serveur) != 2) {
+        fprintf(stderr, "[CLIENT] Format fichier invalide\n");
+        fclose(fichier_info);
+        exit(1);
+    }
+    fclose(fichier_info);
+
+    printf("[CLIENT] Serveur: %s:%d\n", adresse_serveur_str, port_serveur);
+
+    // Création du socket
+    socket_client = socket(AF_INET, SOCK_STREAM, 0);
+    if (socket_client < 0) {
+        perror("[CLIENT] Erreur création socket");
+        exit(1);
+    }
+
+    // Configuration et connexion
+    memset(&adresse_serveur, 0, sizeof(adresse_serveur));
+    adresse_serveur.sin_family = AF_INET;
+    adresse_serveur.sin_port = htons(port_serveur);
+    
+    if (inet_pton(AF_INET, adresse_serveur_str, &adresse_serveur.sin_addr) <= 0) {
+        perror("[CLIENT] Adresse IP invalide");
+        close(socket_client);
+        exit(1);
+    }
+
+    if (connect(socket_client, (struct sockaddr*)&adresse_serveur, sizeof(adresse_serveur)) < 0) {
+        perror("[CLIENT] Erreur connexion");
+        close(socket_client);
+        exit(1);
+    }
+
+    printf("[CLIENT] Connecté au serveur\n");
+
+    do {
+        // Envoi de la demande
+        char *requete = "DATE";
+        printf("[CLIENT] Envoi demande: %s\n", requete);
+        send(socket_client, requete, strlen(requete), 0);
+
+        // Réception de la réponse
+        memset(tampon, 0, TAILLE_BUFFER);
+        int octets_recus = recv(socket_client, tampon, TAILLE_BUFFER - 1, 0);
+
+        if (octets_recus > 0) {
+            tampon[octets_recus] = '\0';
+            printf("\n=== RÉPONSE ===\n");
+            printf("%s\n", tampon);
+        }
+        else if (octets_recus == 0) {
+            printf("[CLIENT] Serveur déconnecté\n");
+            break;
+        }
+        else {
+            perror("Erreur réception");
+            break;
+        }
+
+        // Demander si continuer
+        printf("\n[CLIENT] Nouvelle requête ? (o/n): ");
+        scanf(" %c", &choix);
+        while (getchar() != '\n');
+
+    } while (choix == 'o' || choix == 'O');
+
+    // Déconnexion
+    printf("[CLIENT] Déconnexion...\n");
+    send(socket_client, "QUIT", 4, 0);
+    close(socket_client);
+    printf("[CLIENT] Connexion fermée\n");
+    return 0;
+}

@@ -1,0 +1,284 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Client TCP Web</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="client-page">
+    <div class="container">
+        <div class="client-header">
+            <h1><i class="fas fa-clock"></i> Client TCP Date/Heure</h1>
+            <a href="/" class="btn btn-back">
+                <i class="fas fa-arrow-left"></i> Retour au dashboard
+            </a>
+        </div>
+        
+        <div class="client-content">
+            <div class="client-card">
+                <h2>Obtenir la date et l'heure du serveur</h2>
+                <p>Requête TCP vers le serveur de date/heure</p>
+                
+                <button onclick="getDateTime()" class="btn btn-primary btn-lg">
+                    <i class="fas fa-sync-alt"></i> Obtenir date/heure
+                </button>
+                
+                <div class="auto-refresh">
+                    <label>
+                        <input type="checkbox" id="autoRefresh">
+                        Actualisation automatique (5s)
+                    </label>
+                </div>
+                
+                <div class="result-container" id="resultContainer">
+                    <h3><i class="fas fa-calendar-alt"></i> Date et Heure Serveur</h3>
+                    <div class="date-time-result" id="result">
+                        <div class="loading">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            Chargement...
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <h3><i class="fas fa-info-circle"></i> Information</h3>
+                <p>Ce client envoie une requête TCP au serveur pour obtenir la date et l'heure actuelles.</p>
+                <p><strong>Port serveur :</strong> 8080</p>
+                <p><strong>Protocole :</strong> TCP (Transmission Control Protocol)</p>
+                <p><strong>Commande :</strong> DATE</p>
+                
+                <div class="server-status">
+                    <h4>État du serveur :</h4>
+                    <div class="status-indicator">
+                        <span class="status-dot" id="serverStatus"></span>
+                        <span id="serverStatusText">Vérification...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let autoRefreshInterval = null;
+        
+        // Vérifier l'état du serveur
+        function checkServerStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    const serverStatus = document.getElementById('serverStatus');
+                    const serverStatusText = document.getElementById('serverStatusText');
+                    
+                    if (data.servers.tcp_date.status === 'running') {
+                        serverStatus.className = 'status-dot status-online';
+                        serverStatusText.textContent = 'En ligne';
+                    } else {
+                        serverStatus.className = 'status-dot status-offline';
+                        serverStatusText.textContent = 'Hors ligne';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('serverStatus').className = 'status-dot status-error';
+                    document.getElementById('serverStatusText').textContent = 'Erreur';
+                });
+        }
+        
+        // Obtenir la date/heure
+        async function getDateTime() {
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.innerHTML = `
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    Connexion au serveur...
+                </div>
+            `;
+            
+            try {
+                const response = await fetch('/api/tcp/date');
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="date-time-display">
+                            <div class="date-section">
+                                <div class="date-label">Date</div>
+                                <div class="date-value">${data.date}</div>
+                            </div>
+                            <div class="time-section">
+                                <div class="time-label">Heure</div>
+                                <div class="time-value">${data.time}</div>
+                            </div>
+                        </div>
+                        <div class="timestamp">
+                            <i class="far fa-clock"></i>
+                            Dernière mise à jour : ${new Date(data.timestamp).toLocaleTimeString()}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error-message">
+                            <i class="fas fa-times-circle"></i>
+                            Erreur : ${data.error || 'Impossible de contacter le serveur'}
+                        </div>
+                        <button onclick="getDateTime()" class="btn btn-sm">
+                            <i class="fas fa-redo"></i> Réessayer
+                        </button>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error-message">
+                        <i class="fas fa-times-circle"></i>
+                        Erreur de connexion : ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // Gérer l'actualisation automatique
+        function setupAutoRefresh() {
+            const autoRefreshCheckbox = document.getElementById('autoRefresh');
+            
+            autoRefreshCheckbox.addEventListener('change', () => {
+                if (autoRefreshCheckbox.checked) {
+                    autoRefreshInterval = setInterval(getDateTime, 5000);
+                } else {
+                    clearInterval(autoRefreshInterval);
+                    autoRefreshInterval = null;
+                }
+            });
+        }
+        
+        // Initialisation
+        window.onload = () => {
+            checkServerStatus();
+            getDateTime();
+            setupAutoRefresh();
+            
+            // Vérifier l'état du serveur toutes les 30 secondes
+            setInterval(checkServerStatus, 30000);
+        };
+        
+        // Nettoyage
+        window.onunload = () => {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        };
+    </script>
+    
+    <style>
+        .date-time-result {
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .date-time-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+        
+        .date-section, .time-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .date-label, .time-label {
+            font-size: 0.9rem;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        
+        .date-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        .time-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #4a6bff;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .timestamp {
+            color: #718096;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .auto-refresh {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .auto-refresh label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+        
+        .server-status {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 8px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .status-online {
+            background: #00b894;
+            box-shadow: 0 0 8px rgba(0, 184, 148, 0.5);
+        }
+        
+        .status-offline {
+            background: #d63031;
+        }
+        
+        .status-error {
+            background: #fdcb6e;
+        }
+        
+        @media (max-width: 768px) {
+            .date-time-display {
+                grid-template-columns: 1fr;
+            }
+            
+            .time-value {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</body>
+</html>

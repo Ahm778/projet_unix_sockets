@@ -1,0 +1,275 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Système Multiservice</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SUPPRIMER cette ligne ↓ -->
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css"> -->
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-title">
+                <h1><i class="fas fa-network-wired"></i> Système Multiservice</h1>
+                <p class="subtitle">Interface web pour les serveurs sockets C</p>
+            </div>
+            <div class="header-stats">
+                <div class="stat">
+                    <div class="stat-icon">
+                        <i class="fas fa-server"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="server-count">0</span>
+                        <span class="stat-label">Serveurs actifs</span>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">
+                        <i class="fas fa-exchange-alt"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="flow-count">0</span>
+                        <span class="stat-label">Requêtes</span>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="uptime">00:00</span>
+                        <span class="stat-label">Uptime</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="nav">
+            <a href="/" class="nav-item active">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="/clients/udp_client.html" class="nav-item">
+                <i class="fas fa-broadcast-tower"></i>
+                <span>Client UDP</span>
+            </a>
+            <a href="/clients/tcp_client.html" class="nav-item">
+                <i class="fas fa-clock"></i>
+                <span>Client TCP</span>
+            </a>
+            <a href="/clients/multiservice_client.html" class="nav-item">
+                <i class="fas fa-cogs"></i>
+                <span>Multiservice</span>
+            </a>
+            <div class="nav-controls">
+                <button class="btn btn-sm" onclick="refreshAll()">
+                    <i class="fas fa-sync-alt"></i> Actualiser
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="stopAllServers()">
+                    <i class="fas fa-stop"></i> Tout arrêter
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Section Serveurs -->
+            <section class="section">
+                <h2><i class="fas fa-server"></i> Gestion des Serveurs</h2>
+                <div class="servers-grid">
+                    <!-- Serveur UDP -->
+                    <div class="server-card" id="server-udp">
+                        <div class="server-header">
+                            <div class="server-title">
+                                <h3><i class="fas fa-broadcast-tower"></i> Serveur UDP</h3>
+                                <span class="server-port">Port 9090</span>
+                            </div>
+                            <div class="server-status">
+                                <span class="status-badge status-stopped">
+                                    <i class="fas fa-circle"></i> Arrêté
+                                </span>
+                            </div>
+                        </div>
+                        <p class="server-description">
+                            Génère N nombres aléatoires en réponse aux requêtes UDP
+                        </p>
+                        <div class="server-controls">
+                            <button class="btn btn-success" onclick="startServer('udp')">
+                                <i class="fas fa-play"></i> Démarrer
+                            </button>
+                            <button class="btn btn-danger" onclick="stopServer('udp')">
+                                <i class="fas fa-stop"></i> Arrêter
+                            </button>
+                            <a href="/clients/udp_client.html" class="btn btn-info" target="_blank">
+                                <i class="fas fa-external-link-alt"></i> Tester
+                            </a>
+                        </div>
+                        <div class="server-log" id="udp-log">
+                            <div class="log-entry">Prêt à démarrer...</div>
+                        </div>
+                    </div>
+
+                    <!-- Serveur TCP Date -->
+                    <div class="server-card" id="server-tcp_date">
+                        <div class="server-header">
+                            <div class="server-title">
+                                <h3><i class="fas fa-clock"></i> Serveur TCP Date</h3>
+                                <span class="server-port">Port 8080</span>
+                            </div>
+                            <div class="server-status">
+                                <span class="status-badge status-stopped">
+                                    <i class="fas fa-circle"></i> Arrêté
+                                </span>
+                            </div>
+                        </div>
+                        <p class="server-description">
+                            Fournit la date et l'heure actuelles via TCP
+                        </p>
+                        <div class="server-controls">
+                            <button class="btn btn-success" onclick="startServer('tcp_date')">
+                                <i class="fas fa-play"></i> Démarrer
+                            </button>
+                            <a href="/clients/tcp_client.html" class="btn btn-info" target="_blank">
+                                <i class="fas fa-external-link-alt"></i> Tester
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Système Multiservice -->
+                    <div class="server-card server-card-wide" id="server-multiservice">
+                        <div class="server-header">
+                            <div class="server-title">
+                                <h3><i class="fas fa-network-wired"></i> Système Multiservice</h3>
+                                <span class="server-port">Ports 8080-8084</span>
+                            </div>
+                            <div class="server-status">
+                                <span class="status-badge status-stopped">
+                                    <i class="fas fa-circle"></i> Arrêté
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="subservices">
+                            <div class="subservice" id="sub-proxy">
+                                <i class="fas fa-exchange-alt"></i>
+                                <span>Proxy</span>
+                                <small>8080</small>
+                            </div>
+                            <div class="subservice" id="sub-date">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Date</span>
+                                <small>8081</small>
+                            </div>
+                            <div class="subservice" id="sub-files">
+                                <i class="fas fa-folder"></i>
+                                <span>Fichiers</span>
+                                <small>8082</small>
+                            </div>
+                            <div class="subservice" id="sub-content">
+                                <i class="fas fa-file-alt"></i>
+                                <span>Contenu</span>
+                                <small>8083</small>
+                            </div>
+                            <div class="subservice" id="sub-stats">
+                                <i class="fas fa-chart-line"></i>
+                                <span>Stats</span>
+                                <small>8084</small>
+                            </div>
+                        </div>
+                        
+                        <div class="server-controls">
+                            <button class="btn btn-success" onclick="startMultiservice()">
+                                <i class="fas fa-play-circle"></i> Tout démarrer
+                            </button>
+                            <button class="btn btn-danger" onclick="stopMultiservice()">
+                                <i class="fas fa-stop-circle"></i> Tout arrêter
+                            </button>
+                            <a href="/clients/multiservice_client.html" class="btn btn-info" target="_blank">
+                                <i class="fas fa-external-link-alt"></i> Tester
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section Activité -->
+            <section class="section">
+                <h2><i class="fas fa-history"></i> Activité Récente</h2>
+                <div class="activity-container">
+                    <div class="activity-log" id="activity-log">
+                        <div class="activity-entry">
+                            <span class="activity-time">[00:00:00]</span>
+                            <span class="activity-message">Système initialisé</span>
+                        </div>
+                    </div>
+                    <div class="activity-stats">
+                        <h4>Statistiques</h4>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-label">Requêtes UDP</span>
+                                <span class="stat-value" id="stats-udp">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Requêtes TCP</span>
+                                <span class="stat-value" id="stats-tcp">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Clients actifs</span>
+                                <span class="stat-value" id="stats-clients">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Erreurs</span>
+                                <span class="stat-value" id="stats-errors">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section Informations -->
+            <section class="section">
+                <h2><i class="fas fa-info-circle"></i> Informations</h2>
+                <div class="info-cards">
+                    <div class="info-card">
+                        <i class="fas fa-code"></i>
+                        <h4>Serveurs C</h4>
+                        <p>Tous les serveurs sont écrits en C et exécutés en arrière-plan</p>
+                    </div>
+                    <div class="info-card">
+                        <i class="fas fa-desktop"></i>
+                        <h4>Interface Web</h4>
+                        <p>Interface de contrôle et de monitoring via Flask</p>
+                    </div>
+                    <div class="info-card">
+                        <i class="fas fa-plug"></i>
+                        <h4>Communication</h4>
+                        <p>WebSockets pour les mises à jour en temps réel</p>
+                    </div>
+                    <div class="info-card">
+                        <i class="fas fa-terminal"></i>
+                        <h4>Accès Direct</h4>
+                        <p>Vous pouvez aussi utiliser les clients C directement</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Système Multiservice - Projet Sockets C - Interface Web</p>
+            <p id="current-time">Chargement...</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    <!-- SUPPRIMER cette ligne ↓ -->
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script> -->
+    <script src="script.js"></script>
+</body>
+</html>

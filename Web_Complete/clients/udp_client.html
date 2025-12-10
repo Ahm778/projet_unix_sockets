@@ -1,0 +1,330 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Client UDP Web</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="client-page">
+    <div class="container">
+        <div class="client-header">
+            <h1><i class="fas fa-broadcast-tower"></i> Client UDP</h1>
+            <a href="/" class="btn btn-back">
+                <i class="fas fa-arrow-left"></i> Retour au dashboard
+            </a>
+        </div>
+        
+        <div class="client-content">
+            <div class="client-card">
+                <h2>Envoyer une requête UDP</h2>
+                <p>Le serveur générera N nombres aléatoires en réponse</p>
+                
+                <div class="form-group">
+                    <label for="numberInput">Nombre de valeurs (N) :</label>
+                    <div class="input-group">
+                        <input type="range" id="numberRange" min="1" max="100" value="10" class="slider">
+                        <input type="number" id="numberInput" min="1" max="100" value="10" class="number-input">
+                    </div>
+                    <div class="range-labels">
+                        <span>1</span>
+                        <span>100</span>
+                    </div>
+                </div>
+                
+                <button onclick="sendRequest()" class="btn btn-primary btn-lg">
+                    <i class="fas fa-paper-plane"></i> Envoyer la requête
+                </button>
+                
+                <div class="result-container" id="resultContainer">
+                    <h3><i class="fas fa-history"></i> Résultats</h3>
+                    <div class="result" id="result">
+                        Aucune requête envoyée
+                    </div>
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <h3><i class="fas fa-info-circle"></i> Information</h3>
+                <p>Ce client simule une requête UDP vers le serveur C. Le serveur génère N nombres aléatoires entre 1 et 100.</p>
+                <p><strong>Port serveur :</strong> 9090</p>
+                <p><strong>Protocole :</strong> UDP (User Datagram Protocol)</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Synchroniser le slider et l'input
+        const numberRange = document.getElementById('numberRange');
+        const numberInput = document.getElementById('numberInput');
+        
+        numberRange.addEventListener('input', () => {
+            numberInput.value = numberRange.value;
+        });
+        
+        numberInput.addEventListener('input', () => {
+            let value = parseInt(numberInput.value);
+            if (value < 1) value = 1;
+            if (value > 100) value = 100;
+            numberInput.value = value;
+            numberRange.value = value;
+        });
+        
+        // Envoyer la requête
+        async function sendRequest() {
+            const n = numberInput.value;
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.innerHTML = `
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    Envoi de la requête (n=${n})...
+                </div>
+            `;
+            
+            try {
+                const response = await fetch(`/api/udp/send?n=${n}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const numbers = data.response;
+                    const sum = numbers.reduce((a, b) => a + b, 0);
+                    const avg = (sum / numbers.length).toFixed(2);
+                    
+                    resultDiv.innerHTML = `
+                        <div class="success-message">
+                            <i class="fas fa-check-circle"></i>
+                            Requête réussie !
+                        </div>
+                        <div class="result-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Envoyé :</span>
+                                <span class="detail-value">n = ${data.request}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Reçu :</span>
+                                <span class="detail-value">${data.count} nombres</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Somme :</span>
+                                <span class="detail-value">${sum}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Moyenne :</span>
+                                <span class="detail-value">${avg}</span>
+                            </div>
+                        </div>
+                        <div class="numbers-list">
+                            <strong>Valeurs :</strong>
+                            <div class="numbers">${numbers.slice(0, 20).join(', ')}${numbers.length > 20 ? '...' : ''}</div>
+                        </div>
+                        <div class="result-time">
+                            <i class="far fa-clock"></i> ${new Date(data.timestamp).toLocaleTimeString()}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error-message">
+                            <i class="fas fa-times-circle"></i>
+                            Erreur : ${data.error}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error-message">
+                        <i class="fas fa-times-circle"></i>
+                        Erreur de connexion : ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // Envoyer une requête automatique au chargement
+        window.onload = () => {
+            setTimeout(sendRequest, 1000);
+        };
+    </script>
+    
+    <style>
+        .client-page {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .client-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .client-header h1 {
+            margin: 0;
+            color: #2d3748;
+        }
+        
+        .btn-back {
+            background: #4a6bff;
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .client-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+        
+        .client-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 10px;
+        }
+        
+        .form-group {
+            margin: 30px 0;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin: 15px 0;
+        }
+        
+        .slider {
+            flex: 1;
+            height: 10px;
+            border-radius: 5px;
+            background: #e2e8f0;
+            outline: none;
+        }
+        
+        .number-input {
+            width: 80px;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+        
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            color: #718096;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+        
+        .btn-lg {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            width: 100%;
+        }
+        
+        .result-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 8px;
+        }
+        
+        .loading {
+            color: #4a6bff;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .success-message {
+            color: #00b894;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .error-message {
+            color: #d63031;
+            font-weight: bold;
+        }
+        
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .detail-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .detail-label {
+            display: block;
+            color: #718096;
+            font-size: 0.9rem;
+        }
+        
+        .detail-value {
+            display: block;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        .numbers-list {
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .numbers {
+            font-family: 'Courier New', monospace;
+            margin-top: 10px;
+            color: #4a5568;
+        }
+        
+        .result-time {
+            text-align: right;
+            color: #718096;
+            font-size: 0.9rem;
+        }
+        
+        .info-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            align-self: start;
+        }
+        
+        @media (max-width: 768px) {
+            .client-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .client-header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .result-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</body>
+</html>
