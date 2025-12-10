@@ -1,0 +1,30 @@
+# Executables
+*.exe
+*.out
+*.o
+*.a
+
+# VS Code
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.env
+
+# PID files
+pids_serveurs
+*.pid
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+*.o
+*.so
